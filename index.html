@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>GARGANTUA — 卡冈图雅黑洞实时引力透镜模拟</title>
+  <meta name="description" content="基于 Three.js 与广义相对论光线追踪的《星际穿越》卡冈图雅超大质量黑洞实时交互模拟。" />
+  <link rel="stylesheet" href="/src/style.css" />
+</head>
+<body>
+  <div id="canvas-container" aria-label="卡冈图雅黑洞三维交互视图"></div>
+
+  <!-- 顶部极简标题 -->
+  <header class="hud hud-top" id="hud-top">
+    <div class="title-block">
+      <div class="eyebrow">ENDURANCE TELEMETRY // RELATIVISTIC RAYTRACING</div>
+      <h1>GARGANTUA <span class="cn-sub">卡冈图雅</span></h1>
+    </div>
+    <div class="top-actions">
+      <button id="btn-auto-orbit" class="icon-btn active" title="切换自动巡航" aria-pressed="true">
+        <span class="dot"></span>
+        <span>巡航</span>
+      </button>
+      <button id="btn-toggle-panel" class="icon-btn" title="展开/收起控制面板" aria-expanded="false">
+        <span>参数</span>
+      </button>
+      <button id="btn-hide-hud" class="icon-btn" title="隐藏界面 (快捷键 H)">
+        <span>纯净视图</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- 恢复 HUD 浮动按钮（纯净模式下显示） -->
+  <button id="btn-restore-hud" class="restore-hud-btn hidden" title="显示界面 (快捷键 H)">
+    显示界面
+  </button>
+
+  <!-- 右侧可折叠参数抽屉 -->
+  <aside class="hud control-drawer collapsed" id="control-drawer" aria-label="黑洞物理与视觉参数控制">
+    <div class="drawer-section">
+      <div class="section-label">机位预设 / CAMERA PRESETS</div>
+      <div class="preset-grid">
+        <button class="preset-btn active" data-preset="classic">经典视角</button>
+        <button class="preset-btn" data-preset="edge">边缘凌日</button>
+        <button class="preset-btn" data-preset="polar">极轴俯瞰</button>
+        <button class="preset-btn" data-preset="closeup">视界深渊</button>
+      </div>
+    </div>
+
+    <div class="drawer-section">
+      <div class="section-label">相对论物理参数 / PHYSICS</div>
+
+      <div class="slider-row">
+        <div class="slider-header">
+          <label for="slider-spin">吸积盘转速</label>
+          <span class="val" id="val-spin">1.00×</span>
+        </div>
+        <input id="slider-spin" type="range" min="0" max="2.5" step="0.05" value="1.0" />
+      </div>
+
+      <div class="slider-row">
+        <div class="slider-header">
+          <label for="slider-doppler">多普勒相对论增亮</label>
+          <span class="val" id="val-doppler">0.65</span>
+        </div>
+        <input id="slider-doppler" type="range" min="0" max="1.2" step="0.05" value="0.65" />
+      </div>
+
+      <div class="slider-row">
+        <div class="slider-header">
+          <label for="slider-gravity">引力透镜曲率</label>
+          <span class="val" id="val-gravity">1.00</span>
+        </div>
+        <input id="slider-gravity" type="range" min="0.5" max="1.5" step="0.02" value="1.0" />
+      </div>
+
+      <div class="slider-row">
+        <div class="slider-header">
+          <label for="slider-disk">吸积盘亮度与规模</label>
+          <span class="val" id="val-disk">1.15</span>
+        </div>
+        <input id="slider-disk" type="range" min="0.4" max="2.0" step="0.05" value="1.15" />
+      </div>
+
+      <div class="slider-row">
+        <div class="slider-header">
+          <label for="slider-bloom">IMAX 辉光与变形光晕</label>
+          <span class="val" id="val-bloom">0.85</span>
+        </div>
+        <input id="slider-bloom" type="range" min="0" max="1.8" step="0.05" value="0.85" />
+      </div>
+    </div>
+
+    <div class="drawer-section drawer-footer">
+      <div class="hint-text">拖拽旋转视角 · 滚轮缩放距视界距离 · 按 H 切换纯净观影</div>
+      <button id="btn-reset" class="reset-btn">重置默认参数</button>
+    </div>
+  </aside>
+
+  <!-- 底部遥测数据栏 -->
+  <footer class="hud hud-bottom" id="hud-bottom">
+    <div class="telemetry-group">
+      <div class="telemetry-item">
+        <span class="t-label">距奇点距离</span>
+        <span class="t-value" id="tel-distance">14.20 R<sub>s</sub></span>
+      </div>
+      <div class="telemetry-divider"></div>
+      <div class="telemetry-item">
+        <span class="t-label">引力时间膨胀</span>
+        <span class="t-value" id="tel-dilation">1.037×</span>
+      </div>
+      <div class="telemetry-divider"></div>
+      <div class="telemetry-item">
+        <span class="t-label">观测倾角</span>
+        <span class="t-value" id="tel-inclination">7.8°</span>
+      </div>
+      <div class="telemetry-divider hide-mobile"></div>
+      <div class="telemetry-item hide-mobile">
+        <span class="t-label">质量估算</span>
+        <span class="t-value">1.0 × 10<sup>8</sup> M<sub>☉</sub></span>
+      </div>
+    </div>
+
+    <div class="quick-presets hide-mobile">
+      <button class="chip-btn active" data-preset="classic">经典</button>
+      <button class="chip-btn" data-preset="edge">凌日</button>
+      <button class="chip-btn" data-preset="polar">极轴</button>
+      <button class="chip-btn" data-preset="closeup">深渊</button>
+    </div>
+  </footer>
+
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>
